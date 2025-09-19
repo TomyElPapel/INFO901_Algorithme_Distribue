@@ -1,4 +1,4 @@
-package fajitasmaster.fr;
+package fajitasmaster.fr.manager;
 
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.locks.Lock;
@@ -6,6 +6,9 @@ import java.util.concurrent.locks.ReentrantLock;
 
 import com.google.common.eventbus.Subscribe;
 
+import fajitasmaster.fr.Com;
+import fajitasmaster.fr.EventBusService;
+import fajitasmaster.fr.Launcher;
 import fajitasmaster.fr.message.SynchronizationMessage;
 
 public class Synchronizer implements Runnable {
@@ -42,7 +45,7 @@ public class Synchronizer implements Runnable {
 
         com.updateClock(synchronizationMessage.getClock());
 
-        if (count >= Launcher.maxNbProcess) {
+        if (count >= com.getSize()) {
             synchroLock.release();
 
             countLock.lock();

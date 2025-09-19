@@ -1,4 +1,4 @@
-package fajitasmaster.fr;
+package fajitasmaster.fr.manager;
 
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.locks.Lock;
@@ -6,11 +6,14 @@ import java.util.concurrent.locks.ReentrantLock;
 
 import com.google.common.eventbus.Subscribe;
 
-import fajitasmaster.fr.message.BroadcastSyncMessage;
-import fajitasmaster.fr.message.DedicatedMessageRequest;
-import fajitasmaster.fr.message.DedicatedSyncMessage;
-import fajitasmaster.fr.message.SyncMessage;
-import fajitasmaster.fr.message.WaitBroadcastMessage;
+import fajitasmaster.fr.Com;
+import fajitasmaster.fr.EventBusService;
+import fajitasmaster.fr.Pair;
+import fajitasmaster.fr.message.sync.BroadcastSyncMessage;
+import fajitasmaster.fr.message.sync.DedicatedMessageRequest;
+import fajitasmaster.fr.message.sync.DedicatedSyncMessage;
+import fajitasmaster.fr.message.sync.SyncMessage;
+import fajitasmaster.fr.message.sync.WaitBroadcastMessage;
 
 public class SyncMessageManager implements Runnable {
 
@@ -29,9 +32,9 @@ public class SyncMessageManager implements Runnable {
         this.bus = EventBusService.getInstance();
         this.bus.registerSubscriber(this);
         this.com = com;
-        syncMessages = new SyncMessage[Launcher.maxNbProcess];
-        broadcastSyncCount = new int[Launcher.maxNbProcess];
-        exchangeStates = new int[Launcher.maxNbProcess];
+        syncMessages = new SyncMessage[com.getSize()];
+        broadcastSyncCount = new int[com.getSize()];
+        exchangeStates = new int[com.getSize()];
     }
 
     @Override
@@ -126,7 +129,7 @@ public class SyncMessageManager implements Runnable {
 
         syncMessages[broadcastSyncMessage.getSender()] = broadcastSyncMessage;
 
-        if (broadcastSyncCount[broadcastSyncMessage.getSender()] >= Com.size) {
+        if (broadcastSyncCount[broadcastSyncMessage.getSender()] >= com.getSize()) {
             msgSyncLock.release();
             lock.lock();
             broadcastSyncCount[broadcastSyncMessage.getSender()] = 0;
@@ -140,7 +143,7 @@ public class SyncMessageManager implements Runnable {
         broadcastSyncCount[broadcastMessage.getSender()]++;
         lock.unlock();
 
-        if (broadcastSyncCount[broadcastMessage.getSender()] >= Com.size) {
+        if (broadcastSyncCount[broadcastMessage.getSender()] >= com.getSize()) {
             msgSyncLock.release();
             lock.lock();
             broadcastSyncCount[broadcastMessage.getSender()] = 0;

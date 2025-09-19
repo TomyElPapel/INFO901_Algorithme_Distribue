@@ -4,9 +4,10 @@ import java.util.ArrayList;
 
 public class Launcher{
 
-	public static int maxNbProcess = 3;
+	private static int maxNbProcess = 3;
 
 	public static void main(String[] args) throws InterruptedException{
+		EventBusService.getInstance();
 
 		ArrayList<Process> processes = new ArrayList<Process>();
 
@@ -16,7 +17,7 @@ public class Launcher{
 		}
 
 		try{
-			Thread.sleep(2000);
+			Thread.sleep(2500);
 		}catch(Exception e){
 			e.printStackTrace();
 		}

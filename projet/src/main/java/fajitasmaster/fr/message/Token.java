@@ -1,10 +1,9 @@
 package fajitasmaster.fr.message;
 
-import fajitasmaster.fr.Com;
-
 public class Token {
     private int currentId = 0;
     private int lockedId = -1;
+    private int size;
 
 
     public int getLockedId() {
@@ -15,8 +14,9 @@ public class Token {
         this.lockedId = lockedId;
     }
 
-    public Token(int senderId) {
-        this.currentId = (senderId + 1) % Com.size; 
+    public Token(int senderId, int size) {
+        this.size = size;
+        this.currentId = (senderId + 1) % size; 
     }
 
     public int getCurrentId() {
@@ -24,7 +24,7 @@ public class Token {
     }
 
     public void incrementId() {
-        currentId = (currentId + 1) % Com.size;
+        currentId = (currentId + 1) % size;
     }
 
 }

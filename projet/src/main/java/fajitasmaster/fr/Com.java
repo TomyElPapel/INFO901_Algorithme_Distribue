@@ -6,13 +6,20 @@ import java.util.concurrent.locks.ReentrantLock;
 
 import com.google.common.eventbus.Subscribe;
 
+import fajitasmaster.fr.manager.IdManager;
+import fajitasmaster.fr.manager.SyncMessageManager;
+import fajitasmaster.fr.manager.Synchronizer;
+import fajitasmaster.fr.manager.TokenManager;
 import fajitasmaster.fr.message.BroadcastMessage;
 import fajitasmaster.fr.message.DedicatedMessage;
 
+/**
+ * Classe de communication pour un processus distribué.
+ * Gère l'identité, la synchronisation, la boîte aux lettres et la communication par messages.
+ */
 public class Com {
-    public static int size = 0;
-
-    private int id;
+    private Integer size;
+    private Integer id;
     private int clock;
 
     private TokenManager tokenManager;
@@ -29,14 +36,12 @@ public class Com {
 
     private States state = States.Null;
 
-    public States getState() {
-        return state;
-    }
-
-
     public Com() {
         clock = 0;
-        id = size++;
+
+        IdManager idManager = new IdManager();
+        id = idManager.getId();
+        size = idManager.getSize();
 
         this.bus = EventBusService.getInstance();
 		this.bus.registerSubscriber(this);
@@ -45,23 +50,35 @@ public class Com {
         synchronizer = new Synchronizer(this);
         syncMessageManager = new SyncMessageManager(this);
 
-        new Thread(new DebugState(this)).start();
-
-        if (id == Launcher.maxNbProcess-1) {
+        //new Thread(new DebugState(this)).start();
+        if (id == size - 1) {
             tokenManager.sendToken();
         }
     }
 
+    /**
+     * Diffuse un message dans la mailBox de tout les processus.
+     * @param o le contenu du message
+     */
     public void broadcast(Object o) {
         inc_clock();
         bus.postEvent(new BroadcastMessage(clock, o, id));
     }
 
+    /**
+     * Envoie un message dans la mailBox du processus cible.
+     * @param o le contenu du message
+     * @param to l'identifiant du destinataire
+     */
     public void sendTo(Object o, int to) {
         inc_clock();
         bus.postEvent(new DedicatedMessage(clock, o, id, to));
     }
 
+    /**
+     * Diffuse un message synchronisé à tous les processus. Bloque le processus jusqu'a reception par tout les autres processus.
+     * @param o message
+     */
     public void sendBroadcastSync(Object o) {
         state = States.WaitForRecev;
         inc_clock();
@@ -69,6 +86,11 @@ public class Com {
         state = States.Null;
     }
 
+    /**
+     * Bloque jusqu'a ce que tout les autres processus est recu le messages.
+     * @param from émetteur
+     * @return message reçu
+     */
     public Object recevBroadcastSync(int from) {
         state = States.WaitForMessage;
         Pair<Object, Integer> payloadClock = syncMessageManager.recevBroadcast(from);
@@ -78,7 +100,11 @@ public class Com {
     }
 
 
-
+    /**
+     * Envoie un message synchronisé à un processus cible. Bloque le processus jusqu'a la reception.
+     * @param o message
+     * @param to destinataire
+     */
     public void sendToSync(Object o, int to) {
         state = States.WaitForRecev;
         inc_clock();
@@ -86,6 +112,11 @@ public class Com {
         state = States.Null;
     }
 
+    /**
+     * Bloque le processus jusqu'a la reception d'un message synchrone venant de l'émetteur.
+     * @param from l'identifiant de l'émetteur
+     * @return le message reçu
+     */
     public Object recevFromSync(int from) {
         state = States.WaitForMessage;
         Pair<Object, Integer> payloadClock = syncMessageManager.recevFrom(from);
@@ -95,6 +126,9 @@ public class Com {
     }
 
 
+    /**
+     * Demande l'accès à la section critique.
+     */
     public void requestSC() {
         state = States.Request;
         try {
@@ -104,11 +138,17 @@ public class Com {
         state = States.Critical;
     }
 
+    /**
+     * Libère la section critique.
+     */
     public void releaseSC() {
         scLock.release();
         state = States.Release;
     }
 
+    /**
+     * Réinitialise l'accès à la section critique.
+     */
     public void resetSC() {
         if (state == States.Request || state == States.Critical) {
             scLock.release();
@@ -116,6 +156,9 @@ public class Com {
         state = States.Null;
     }
 
+    /**
+     * Bloque le processus jusqu'a ce que tout les autres processus se synchronise.
+     */
     public void synchronize() {
         state = States.WaitForSyncro;
         synchronizer.synchronize();
@@ -136,20 +179,25 @@ public class Com {
         mailBox.add(dedicatedMessage);
     } 
 
-
-
+    /**
+     * Incrémente l'horloge.
+     */
     public void inc_clock() {
         clockLock.lock();
         clock ++;
         clockLock.unlock();
     }
 
-    public void setClock(int clock) {
+    private void setClock(int clock) {
         clockLock.lock();
         this.clock = clock;
         clockLock.unlock();
     }
 
+    /**
+     * Met à jour l'horloge
+     * @param clock nouvelle valeur
+     */
     public void updateClock(int clock) {
         if (this.clock < clock) {
             setClock(clock);
@@ -158,11 +206,36 @@ public class Com {
         inc_clock();
     }
 
+    /**
+     * Retourne la valeur courante de l'horloge logique.
+     * @return la valeur de l'horloge
+     */
     public int getClock() {
         return clock;
     }
 
+    /**
+     * Retourne l'identifiant du processus.
+     * @return l'id du processus
+     */
     public int getId() {
         return id;
     }
+
+        /**
+     * Retourne l'état courant du processus.
+     * @return l'état du processus
+     */
+    public States getState() {
+        return state;
+    }
+
+    /**
+     * Retourne la taille du système (nombre de processus connus).
+     * @return le nombre de processus
+     */
+    public int getSize() {
+        return size;
+    }
+
 }

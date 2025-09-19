@@ -1,4 +1,6 @@
-package fajitasmaster.fr.message;
+package fajitasmaster.fr.message.sync;
+
+import fajitasmaster.fr.message.Message;
 
 public abstract class SyncMessage extends Message {
 

@@ -1,4 +1,4 @@
-package fajitasmaster.fr.message;
+package fajitasmaster.fr.message.sync;
 
 public class DedicatedSyncMessage extends SyncMessage {
     private int target;

@@ -1,9 +1,12 @@
-package fajitasmaster.fr;
+package fajitasmaster.fr.manager;
 
 import java.util.concurrent.Semaphore;
 
 import com.google.common.eventbus.Subscribe;
 
+import fajitasmaster.fr.Com;
+import fajitasmaster.fr.EventBusService;
+import fajitasmaster.fr.States;
 import fajitasmaster.fr.message.Token;
 
 public class TokenManager implements Runnable {
@@ -19,7 +22,7 @@ public class TokenManager implements Runnable {
     }
 
     public void sendToken() {
-        Token token = new Token(com.getId());
+        Token token = new Token(com.getId(), com.getSize());
         bus.postEvent(token);
     }
 
